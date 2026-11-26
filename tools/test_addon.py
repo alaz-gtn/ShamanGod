@@ -239,12 +239,16 @@ function Texture() local t = { shown = true } setmetatable(t, { __index = functi
   elseif k == "SetTexture" then self.tex = ... elseif k == "SetDesaturated" then self.desat = ...
   elseif k == "SetColorTexture" or k == "SetTextColor" then self.color = { ... }
   elseif k == "SetVertexColor" then self.vertex = { ... }
-  elseif k == "SetText" then self.text = ... self.hiddenText = false
+  elseif k == "SetText" then
+    -- As in the game: a text with no font can't be written
+    if rawget(self, "isFont") and not rawget(self, "font") then error("FontString:SetText(): Font not set", 2) end
+    self.text = ... self.hiddenText = false
   elseif k == "GetStringWidth" then return #tostring(self.text or "") * 6
   elseif k == "SetWidth" then self.width = ... elseif k == "SetHeight" then self.height = ...
   elseif k == "SetSize" then local w, h = ... self.width, self.height = w, h
   elseif k == "SetAlpha" then self.alpha = ...
   elseif k == "SetFormattedText" then
+    if rawget(self, "isFont") and not rawget(self, "font") then error("FontString:SetFormattedText(): Font not set", 2) end
     local args = { ... }
     self.hiddenText = false
     for i = 2, #args do if issecretvalue(args[i]) then self.hiddenText = true end args[i] = Unwrap(args[i]) end
@@ -270,7 +274,8 @@ function CreateFrame(kind, name, parent, template)
   function f:RegisterUnitEvent(e) self.events[e] = true end
   function f:UnregisterEvent(e) self.events[e] = nil end
   function f:CreateTexture() return Texture() end
-  function f:CreateFontString() return Texture() end
+  -- A text made without a template has no font until it's given one
+  function f:CreateFontString(_, _, template) local t = Texture() t.isFont = true if template then t.font = { template } end return t end
   function f:SetAlpha(a) self.alpha = Unwrap(a) self.hiddenAlpha = issecretvalue(a) end
   -- The game picks the alpha from a boolean it may keep from the addon
   function f:SetAlphaFromBoolean(v, yes, no) self.alpha = (Unwrap(v) and yes or no) / 255 self.hiddenAlpha = issecretvalue(v) end

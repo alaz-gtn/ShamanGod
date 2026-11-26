@@ -419,8 +419,9 @@ local function Dress(button, box, e)
 		else
 			art.lit:Hide()
 			art.full:Hide()
+			-- Its font first: the game fills in a text bound to it, and can't without one
+			pcall(ns.UseFont, art.count, ns.FONTS and ns.FONTS[ns.db.range.font], 22, "OUTLINE")
 			if button.SetApplicationCount and pcall(button.SetApplicationCount, button, art.count) then
-				pcall(ns.UseFont, art.count, ns.FONTS and ns.FONTS[ns.db.range.font], 22, "OUTLINE")
 				art.count:Show()
 			end
 		end
