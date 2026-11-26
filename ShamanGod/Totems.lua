@@ -227,7 +227,7 @@ function ns.UpdateTotems()
 	if not holder then return end
 	local now = Now()
 	local shown = {}
-	if ns.unlocked then
+	if ns.unlocked and ns.IsShaman() then
 		for _, slot in ipairs(ORDER) do
 			local tile, sample = tiles[slot], SAMPLES[slot]
 			local color = COLORS[ELEMENT[slot]]

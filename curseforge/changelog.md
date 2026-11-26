@@ -1,3 +1,9 @@
+# 1.0.1
+
+- **Nothing on another class.** With every ...God addon installed, the game loads them all on every character: on a character that isn't a shaman, ShamanGod now shows nothing at all, no reminders, bars, procs or samples, and says nothing at vendors. Only its options and its minimap button stay. Move displays says this character isn't a shaman.
+- The Maelstrom Weapon stack count (shown when the game won't take the diamonds) gets its font before the game writes in it.
+- Group buffs updated to the family's latest.
+
 # 1.0.0
 
 First release, for the shaman in WoW Forever. English and Spanish.

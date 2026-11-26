@@ -214,6 +214,8 @@ end
 -- Blizzard's own swing timers, through the game's setting: off while these do the job, back on
 -- (if this turned them off) when you turn these off
 local function Blizzard()
+	-- Another class's addon may be the one looking after them
+	if not ns.IsShaman() then return end
 	if not (C_CVar and C_CVar.GetCVar and C_CVar.SetCVar) then return end
 	if InCombatLockdown() then
 		pending = true

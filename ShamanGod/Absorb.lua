@@ -137,7 +137,7 @@ end
 
 function ns.UpdateAbsorb()
 	if not bar then return end
-	if ns.unlocked then
+	if ns.unlocked and ns.IsShaman() then
 		-- A sample to drag and size: a fire potion
 		current = SHIELDS[1]
 		Paint()

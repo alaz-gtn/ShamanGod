@@ -99,7 +99,7 @@ end
 
 function ns.UpdateInterrupt()
 	if not frame then return end
-	if ns.unlocked then
+	if ns.unlocked and ns.IsShaman() then
 		frame.placed = nil
 		Show(db.enabled)
 		if not db.enabled then frame:Hide() end

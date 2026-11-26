@@ -17,7 +17,8 @@ printed = []
 lua.globals().py_print = lambda *a: printed.append(" ".join(str(x) for x in a))
 lua.globals().LOCALE = LOCALE
 
-lua.execute(r'''
+# The mocked game, kept to start a second one (another class logging in)
+MOCK = r'''
 print = function(...) local t = {} for i = 1, select("#", ...) do t[#t+1] = tostring((select(i, ...))) end py_print(table.concat(t, " ")) end
 format = string.format; strlower = string.lower; strupper = string.upper; max = math.max; min = math.min; abs = math.abs; floor = math.floor; ceil = math.ceil
 strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
@@ -262,6 +263,19 @@ function Texture() local t = { shown = true } setmetatable(t, { __index = functi
   elseif k == "CreateAnimationGroup" then return CreateFrame("Frame") end
 end end }) return t end
 NAMED = {}
+-- Secure frames, and what an addon tried to do to them in a fight
+SECURE, BLOCKED = {}, {}
+function Protected(frame)
+  for _, s in ipairs(SECURE) do
+    local p = s
+    while p do
+      if rawequal(p, frame) then return true end
+      p = rawget(p, "parent")
+    end
+  end
+  return false
+end
+
 function CreateFrame(kind, name, parent, template)
   local f = { scripts = {}, events = {}, kind = kind, parent = parent, template = template, shown = true, attrs = {}, width = 100 }
   setmetatable(f, { __index = function(_, k)
@@ -341,6 +355,23 @@ function CreateFrame(kind, name, parent, template)
   end
   FRAMES = FRAMES or {} table.insert(FRAMES, f)
   if name then NAMED[name] = f end
+  -- As in the game: in a fight a secure button, and any frame holding one, can't be shown, hidden,
+  -- moved or changed by an addon (the game blocks it). Recorded in BLOCKED, the tests fail on it
+  if type(template) == "string" and template:find("Secure") then SECURE[#SECURE + 1] = f end
+  for _, method in ipairs({ "Show", "Hide", "SetShown", "SetAttribute", "SetPoint", "ClearAllPoints", "SetParent", "SetSize" }) do
+    local orig = rawget(f, method)
+    if orig then
+      f[method] = function(self, ...)
+        if InCombatLockdown() and not ENTERING_COMBAT and Protected(self) then
+          local info = debug.getinfo(2, "Sl")
+          if info and info.source:sub(1, 1) == "@" then
+            BLOCKED[#BLOCKED + 1] = info.source:sub(2) .. ":" .. tostring(info.currentline) .. " " .. method .. " on " .. tostring(name or "a secure frame")
+          end
+        end
+        return orig(self, ...)
+      end
+    end
+  end
   return f
 end
 -- Font objects: one per name, the last font set on it counts
@@ -389,7 +420,30 @@ end
 
 function Same(a, b) return rawequal(a, b) end
 function Fire(event, ...) for _, f in ipairs(FRAMES) do if f.events[event] and f.scripts.OnEvent then f.scripts.OnEvent(f, event, ...) end end end
-''')
+'''
+lua.execute(MOCK)
+
+GUARDS = '''
+-- PLAYER_REGEN_DISABLED is the last moment the game lets an addon change its secure buttons
+ENTERING_COMBAT = false
+local fire = Fire
+Fire = function(event, ...)
+  ENTERING_COMBAT = event == "PLAYER_REGEN_DISABLED"
+  fire(event, ...)
+  ENTERING_COMBAT = false
+end
+-- Globals an addon file leaves behind: only its own name's, SLASH_ and BINDING_ are fine
+LEAKS = {}
+setmetatable(_G, { __newindex = function(t, k, v)
+  local info = debug.getinfo(2, "Sl")
+  if info and info.source:sub(1, 1) == "@" and type(k) == "string" and not k:find("^ShamanGod")
+    and not k:find("^SLASH_") and not k:find("^BINDING_") then
+    LEAKS[#LEAKS + 1] = info.source:sub(2) .. ":" .. tostring(info.currentline) .. " " .. k
+  end
+  rawset(t, k, v)
+end })
+'''
+lua.execute(GUARDS)
 
 load = lua.eval('function(src, name) return assert(loadstring(src, "@" .. name)) end')
 ns = lua.table()
@@ -447,9 +501,9 @@ check(files == ["Locales.lua", "Init.lua", "Reminders.lua", "Gathering.lua", "Re
 for f in files:
     check(Path(ADDON, f).exists(), f"{f} is there")
 toc_head = dict(re.findall(r"^## ([\w-]+): (.*)$", toc, re.M))
-check(toc_head["Interface"] == "16001" and toc_head["Version"] == "1.0.0" and toc_head["Author"] == "wowforeverplus"
+check(toc_head["Interface"] == "16001" and toc_head["Version"] == "1.0.1" and toc_head["Author"] == "wowforeverplus"
       and toc_head["SavedVariables"] == "ShamanGodDB" and toc_head["SavedVariablesPerCharacter"] == "ShamanGodCharDB",
-      "the TOC: Forever's interface, 1.0.0, the family's author and saved settings")
+      "the TOC: Forever's interface, 1.0.1, the family's author and saved settings")
 check(toc_head.get("X-Curse-Project-ID") == "1832590" and toc_head["X-License"] == "GPL-3.0-or-later",
       "and its CurseForge project and licence")
 for f in ("icon.tga", "glow.tga", "FredokaOne-Regular.ttf", "Changa-Bold.ttf", "orbs_glow.tga", "orbs_core.tga",
@@ -1629,6 +1683,120 @@ G.Fire("GOSSIP_SHOW")
 check(not rnote.shown, "another class: not this addon's trainer")
 S["class"] = "SHAMAN"
 
+
+# ---------------------------------------------------------------- Another class: nothing on screen
+# Every ...God addon is installed and the game loads them all: on a mage, ShamanGod shows nothing,
+# however many of its reasons to show something hold. Only its options and the minimap button stay.
+# A second game, logging in as a mage
+other = LuaRuntime(unpack_returned_tuples=True)
+other_printed = []
+other.globals().py_print = lambda *a: other_printed.append(" ".join(str(x) for x in a))
+other.globals().LOCALE = LOCALE
+other.execute(MOCK)
+other.execute(GUARDS)
+OG = other.globals()
+OS = OG.G
+OS["class"] = "MAGE"
+for sid, name in ((1459, "Arcane Intellect"), (23028, "Arcane Brilliance"), (3561, "Teleport: Stormwind")):
+    OG.SPELLS[sid] = name
+OS.known = other.table_from({1459: True, 2383: True, 3561: True, 324: True, 8042: True, 403: True, 16164: True})
+OS["items"] = other.table_from({17031: 0})  # no Rune of Teleportation
+OS.free = other.table_from({0: 2, 1: 0, 2: 0, 3: 0, 4: 0})  # two free slots
+OS.durability = other.table_from({5: other.table(10, 100)})  # worn out
+OS.group = True
+OS.party = other.table("Thrall")
+OS.unitAuras = other.table_from({"party1": other.table()})  # without Arcane Intellect
+OG.TRACKING = other.table(other.table_from({"name": "Find Herbs", "spellID": 2383, "active": False, "type": "spell"}))
+OS.target = other.table_from({"hostile": True})
+OS.cast = other.table("Fireball", False, 7)
+OS.dist = 15
+OG.TOTEMS[2] = other.table("Strength of Earth Totem", OS.now, 120, 8075, 8075)
+OS.absorb = 500
+OS.mana, OS.manaMax = 500, 1000
+OG.MERCHANT = other.table(17031)
+OS.repairs = True
+ons = other.table()
+oload = other.eval('function(src, name) return assert(loadstring(src, "@" .. name)) end')
+for fname in files:
+    oload(Path(ADDON, fname).read_text(encoding="utf-8"), fname)("ShamanGod", ons)
+OG.BuildItemYards(ons)
+OG.NS = ons
+other.execute("""
+-- Every reason to show something, as the game would send it
+function EverythingHappens()
+  for _, event in ipairs({ "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED", "BAG_UPDATE_DELAYED",
+      "UPDATE_INVENTORY_DURABILITY", "GROUP_ROSTER_UPDATE", "MINIMAP_UPDATE_TRACKING", "PLAYER_TARGET_CHANGED",
+      "UNIT_AURA", "UNIT_ABSORB_AMOUNT_CHANGED", "UNIT_SPELLCAST_START", "PLAYER_TOTEM_UPDATE", "PLAYER_SWING" }) do
+    if event == "ADDON_LOADED" then Fire(event, "ShamanGod")
+    elseif event == "PLAYER_TOTEM_UPDATE" then Fire(event, 2)
+    elseif event == "PLAYER_SWING" then Fire(event, 2.6, 0)
+    elseif event == "UNIT_AURA" or event == "UNIT_ABSORB_AMOUNT_CHANGED" then Fire(event, "player")
+    elseif event == "UNIT_SPELLCAST_START" then Fire(event, "target")
+    else Fire(event) end
+  end
+  NS.RefreshAll()
+  local errors = {}
+  for _, f in ipairs(FRAMES) do
+    if f.scripts.OnUpdate then
+      local ok, err = pcall(f.scripts.OnUpdate, f, 1)
+      if not ok then errors[#errors + 1] = tostring(err) end
+    end
+  end
+  return errors
+end
+-- The addon's frames that show, and the handles to drag them
+local EMPTY = { ShamanGodMinimapButton = true, ShamanGodOptions = true, ShamanGodRangeSpot = true,
+  ShamanGodThreatSpot = true, ShamanGodInterruptSpot = true, ShamanGodReminders = true, ShamanGodProcs = true }
+function OnScreen()
+  local out = {}
+  for name, f in pairs(NAMED) do
+    if name:find("^ShamanGod") and not EMPTY[name] and f.shown then out[#out + 1] = name end
+  end
+  for key, f in pairs(NS.movers) do
+    if f.mover and f.mover.shown then out[#out + 1] = "handle " .. key end
+  end
+  local procs = NS.ProcsState("clearcasting")
+  if procs.spot and procs.spot.shown then out[#out + 1] = "procs sample" end
+  if next(NS.DebuffsState().slots) then out[#out + 1] = "shock timers" end
+  table.sort(out)
+  return out
+end
+""")
+
+
+def on_screen():
+    return list(OG.OnScreen().values())
+
+
+errors = list(OG.EverythingHappens().values())
+check(not errors, f"a mage logs in with every reason for a reminder: no errors {errors}")
+check(on_screen() == [], f"a mage: none of ShamanGod's displays show {on_screen()}")
+check(OG.NAMED["ShamanGodMinimapButton"].shown, "only its minimap button")
+OS.combat = True
+OG.Fire("PLAYER_REGEN_DISABLED")
+errors = list(OG.EverythingHappens().values())
+check(not errors and on_screen() == [], f"and nothing in a fight either {on_screen()} {errors}")
+OS.combat = False
+OG.Fire("PLAYER_REGEN_ENABLED")
+other_printed.clear()
+OG.Fire("MERCHANT_SHOW")
+check(not any("ShamanGod" in line for line in other_printed), f"at a vendor, no word in the chat: {other_printed}")
+other_printed.clear()
+ons.SetUnlocked(True)
+errors = list(OG.EverythingHappens().values())
+check(not ons.unlocked and on_screen() == [] and not errors, f"moving the displays: nothing to move {on_screen()}")
+check(len(other_printed) == 1 and ons.L.OTHER_CLASS in other_printed[0], f"and it says why: {other_printed}")
+other_printed.clear()
+OG.SlashCmdList.SHAMANGOD("")
+check(OG.NAMED["ShamanGodOptions"] is not None and OG.NAMED["ShamanGodOptions"].shown, "its options still open")
+OG.SlashCmdList.SHAMANGOD("")
+check(OS.durability is not None and OG.CVARS.showSwingTimer == "1", "and the game's own swing timer is left as it was")
+
 print()
+blocked = sorted(set(G.BLOCKED.values()))
+check(not blocked, f"nothing secure touched in a fight (the game blocks it): {blocked}")
+leaks = sorted(set(G.LEAKS.values()))
+check(not leaks, f"no globals left behind: {leaks}")
+
 print("FAILURES:" if fails else f"All good ({LOCALE}).", fails if fails else "")
 sys.exit(1 if fails else 0)

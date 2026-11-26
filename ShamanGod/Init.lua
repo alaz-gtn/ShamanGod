@@ -154,7 +154,10 @@ local function Fill(saved, default)
 	return saved
 end
 
+-- Every ...God addon is loaded on every character: on another class this one says nothing in the
+-- chat (the shared files' vendor lines would repeat the right addon's), unless you typed its command
 function ns.Print(msg)
+	if not ns.IsShaman() and not ns.inCommand then return end
 	print(L.PREFIX .. msg)
 end
 
@@ -321,6 +324,11 @@ function ns.Movable(frame, key, defaultPoint, label)
 end
 
 function ns.SetUnlocked(on)
+	-- On another class nothing of this addon shows, so there's nothing to move
+	if on and not ns.IsShaman() then
+		print(L.PREFIX .. L.OTHER_CLASS) -- always: you just asked (a command, the button, the minimap)
+		return
+	end
 	if InCombatLockdown() then
 		ns.Print(L.NOT_IN_COMBAT)
 		return
@@ -363,7 +371,10 @@ SlashCmdList.SHAMANGOD = function(msg)
 	end
 	local command = ns.commands[word]
 	if command then
-		command(word)
+		ns.inCommand = true
+		local ok, err = pcall(command, word)
+		ns.inCommand = false
+		if not ok then error(err, 0) end
 	else
 		Help()
 	end

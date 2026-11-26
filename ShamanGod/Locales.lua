@@ -9,6 +9,7 @@ local L = {
 	NOT_IN_COMBAT = "not in combat: try again when the fight is over.",
 	UNLOCKED = "displays unlocked: drag them where you want them. /shamangod lock when you're done.",
 	LOCKED = "displays locked.",
+	OTHER_CLASS = "this character isn't a shaman: ShamanGod shows nothing on it.",
 
 	-- Reminders
 	REMINDERS = "Reminders",
@@ -252,6 +253,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.NOT_IN_COMBAT = "no en combate: vuelve a probar cuando acabe la pelea."
 	L.UNLOCKED = "avisos desbloqueados: arrástralos donde quieras. /shamangod bloquear cuando acabes."
 	L.LOCKED = "avisos bloqueados."
+	L.OTHER_CLASS = "este personaje no es chamán: ShamanGod no enseña nada en él."
 
 	L.REMINDERS = "Recordatorios"
 	L.CLICK_CAST = "Clic: lanzar %s"

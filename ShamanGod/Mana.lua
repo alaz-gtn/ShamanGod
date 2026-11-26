@@ -109,7 +109,7 @@ end
 function ns.UpdateMana()
 	local o = ns.db.mana
 	bar:SetAlpha(1)
-	if ns.unlocked then
+	if ns.unlocked and ns.IsShaman() then
 		-- A sample to drag and size
 		Paint(true, 0.64, "3.2")
 		bar:SetShown(o.enabled)

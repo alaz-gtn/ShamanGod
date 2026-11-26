@@ -262,7 +262,7 @@ end
 
 function ns.UpdateBuffs()
 	if not db then return end
-	if ns.unlocked then
+	if ns.unlocked and ns.IsShaman() then
 		-- Samples to drag around
 		Paint("shield", db.enabled and db.shield and { icon = ns.SpellIcon(SHIELDS.lightning[1]), left = 0 } or nil)
 		Paint("weapon", db.enabled and db.weapon and { icon = ns.SpellIcon(IMBUES.flametongue[1]), left = 95 } or nil)
