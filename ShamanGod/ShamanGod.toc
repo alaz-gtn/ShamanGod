@@ -1,0 +1,34 @@
+## Interface: 16001
+## Title: ShamanGod
+## Notes: Quality of life for shamans: your totems and their time, shield and weapon imbue reminders, Clearcasting and Maelstrom Weapon around you, a swing timer, the five-second rule, range to your target and an aggro warning. /shamangod
+## Notes-esES: Mejoras para chamanes: tus tótems y su tiempo, avisos de escudo y de encantamiento de arma, Clearcasting y Maelstrom Weapon a tu alrededor, barra de golpe, regla de los 5 segundos, distancia al objetivo y aviso de agro. /shamangod
+## Notes-esMX: Mejoras para chamanes: tus tótems y su tiempo, avisos de escudo y de encantamiento de arma, Clearcasting y Maelstrom Weapon a tu alrededor, barra de golpe, regla de los 5 segundos, distancia al objetivo y aviso de agro. /shamangod
+## Author: wowforeverplus
+## Version: 1.0.0
+## Category: Class
+## SavedVariables: ShamanGodDB
+## SavedVariablesPerCharacter: ShamanGodCharDB
+## IconTexture: Interface\AddOns\ShamanGod\media\icon
+## X-License: GPL-3.0-or-later
+## X-Curse-Project-ID: 1832590
+
+Locales.lua
+Init.lua
+Reminders.lua
+Gathering.lua
+Reagents.lua
+GroupBuffs.lua
+Repair.lua
+Buffs.lua
+Totems.lua
+Mana.lua
+Absorb.lua
+Swing.lua
+Procs.lua
+Pulse.lua
+Respec.lua
+Range.lua
+Debuffs.lua
+Interrupt.lua
+MinimapButton.lua
+Options.lua

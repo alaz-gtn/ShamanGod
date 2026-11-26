@@ -1,0 +1,12 @@
+# 1.0.0
+
+First release, for the shaman in WoW Forever. English and Spanish.
+
+- **Your totems and their time**: earth, fire, water and air side by side under your character, each with its countdown. In combat Forever hides a totem's time from addons, so the game counts it down itself on the icon. One that ends or is killed turns red and fades out, so you know which to put down again; Totemic Recall, dying and loading screens don't.
+- **Clickable reminders above you**, small icons with a thin black edge: Lightning Shield or Water Shield, your weapon's imbue (an hour in Forever), Find Herbs or Find Minerals out in the world, reagents running low (Ankh, Shiny Fish Scales, Fish Oil; not with Reagent Economy), worn gear and full bags. Grey while missing, with their time or count. A click casts the spell, out of combat.
+- **Procs for your build**, small and faint, drawn by the game so they work in combat: Clearcasting orbs at your feet, Maelstrom Weapon diamonds above your head that light up with the stacks, mana rising with Improved Stormstrike, a Flurry swoosh, an Elemental Devastation glint, and a glow while Lightning Mastery, Rage of the Farseer or Nature's Swiftness is up. Each only with its talent.
+- **Cooldowns ready**: Stormstrike, Nature's Swiftness, Lightning Mastery, Rage of the Farseer, Mana Tide Totem and Reincarnation pop up big in the middle when they're back, each with its switch. Stormstrike can show only when a dodge or parry resets it.
+- **Your shocks on your enemies**: Flame Shock, Frost Shock and Stormstrike beside each enemy's nameplate, with their seconds.
+- **Interrupt now**: Earth Shock's icon beside your target when it casts and Earth Shock is ready and in reach.
+- **Protection potions**: a bar with what your potion (or any shield cast on you) still absorbs, in its colour.
+- **Swing timer**, **five-second rule bar (MP5)**, **range to your target** (melee, shocks, Lightning Bolt), **aggro warning** in groups, and the **talent reset price** at your trainer.
