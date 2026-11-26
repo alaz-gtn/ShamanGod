@@ -501,9 +501,9 @@ check(files == ["Locales.lua", "Init.lua", "Reminders.lua", "Gathering.lua", "Re
 for f in files:
     check(Path(ADDON, f).exists(), f"{f} is there")
 toc_head = dict(re.findall(r"^## ([\w-]+): (.*)$", toc, re.M))
-check(toc_head["Interface"] == "16001" and toc_head["Version"] == "1.0.1" and toc_head["Author"] == "wowforeverplus"
+check(toc_head["Interface"] == "16001" and toc_head["Version"] == "1.0.2" and toc_head["Author"] == "wowforeverplus"
       and toc_head["SavedVariables"] == "ShamanGodDB" and toc_head["SavedVariablesPerCharacter"] == "ShamanGodCharDB",
-      "the TOC: Forever's interface, 1.0.1, the family's author and saved settings")
+      "the TOC: Forever's interface, 1.0.2, the family's author and saved settings")
 check(toc_head.get("X-Curse-Project-ID") == "1832590" and toc_head["X-License"] == "GPL-3.0-or-later",
       "and its CurseForge project and licence")
 for f in ("icon.tga", "glow.tga", "FredokaOne-Regular.ttf", "Changa-Bold.ttf", "orbs_glow.tga", "orbs_core.tga",
@@ -1472,6 +1472,10 @@ S.cast = lua.table("Fireball", False, 7)
 G.Fire("UNIT_SPELLCAST_START", "target")
 check(iframe.shown and iframe.icon.tex == 8042 and iframe.inner.alpha == 1 and iframe.text.text == L.INTERRUPT,
       "it casts, Earth Shock ready and in reach: its icon and the word")
+check(iframe.width == 30 and iframe.height == 30 and iframe.text.font[2] == 12, "small, as the family's: 30 px")
+ievents = next(f for f in G.FRAMES.values() if f.events["UNIT_SPELLCAST_NOT_INTERRUPTIBLE"])
+check(ievents.events["UNIT_SPELLCAST_INTERRUPTIBLE"] and ievents.events["UNIT_SPELLCAST_CHANNEL_START"],
+      "it hears when a cast becomes interruptible, and when it stops being")
 S.plate = G.CreateFrame("Frame")
 S.plate.UnitFrame = lua.table()
 G.Fire("PLAYER_TARGET_CHANGED")

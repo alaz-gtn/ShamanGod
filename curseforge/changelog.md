@@ -1,3 +1,7 @@
+# 1.0.2
+
+- The interrupt warning (Earth Shock's icon beside your target) is smaller: 30 px, as in the rest of the family.
+
 # 1.0.1
 
 - **Nothing on another class.** With every ...God addon installed, the game loads them all on every character: on a character that isn't a shaman, ShamanGod now shows nothing at all, no reminders, bars, procs or samples, and says nothing at vendors. Only its options and its minimap button stay. Move displays says this character isn't a shaman.

@@ -9,7 +9,7 @@ local L = ns.L
 -- running can be read in combat
 local EARTH_SHOCK = { 8042, 8044, 8045, 8046, 10412, 10413, 10414 }
 local DEFAULT_POINT = { "CENTER", "CENTER", 0, 175 }
-local SIZE = 36
+local SIZE = 30 -- as the family's (MageGod, WarlockGod): 36 was too big
 local POLL = 0.1
 
 local db, frame, spot, spell, spellName
@@ -129,7 +129,7 @@ end
 function ns.StyleInterrupt()
 	if not frame then return end
 	ns.Edges(frame)
-	ns.FancyFont(frame.text, 13, "THICKOUTLINE")
+	ns.FancyFont(frame.text, 12, "THICKOUTLINE")
 	frame.text:SetTextColor(1, 0.82, 0.1)
 	frame.text:SetText(L.INTERRUPT)
 end
