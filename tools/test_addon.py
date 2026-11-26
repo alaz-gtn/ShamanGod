@@ -1791,6 +1791,29 @@ OG.SlashCmdList.SHAMANGOD("")
 check(OG.NAMED["ShamanGodOptions"] is not None and OG.NAMED["ShamanGodOptions"].shown, "its options still open")
 OG.SlashCmdList.SHAMANGOD("")
 check(OS.durability is not None and OG.CVARS.showSwingTimer == "1", "and the game's own swing timer is left as it was")
+# Should moving ever get through on a mage, the samples still keep to a shaman
+other.execute("NS.unlocked = true")
+errors = list(OG.EverythingHappens().values())
+check(on_screen() == [] and not errors, f"even with the displays unlocked, no sample on a mage {on_screen()}")
+other.execute("NS.unlocked = false")
+OG.EverythingHappens()
+# The control: the same character taken for a shaman shows plenty, so the reasons above are real ones
+# and the checks above can fail. Everything it shows is what the class filter keeps off a mage
+other.execute("NS.IsShaman = function() return true end")
+other_printed.clear()
+OG.EverythingHappens()
+shown_as_shaman = on_screen()  # out of a fight: the row's reminders
+OS.combat = True
+OG.Fire("PLAYER_REGEN_DISABLED")
+OG.EverythingHappens()
+shown_as_shaman += on_screen()  # in one: the bars
+OS.combat = False
+OG.Fire("PLAYER_REGEN_ENABLED")
+OG.Fire("MERCHANT_SHOW")
+check(all(name in shown_as_shaman for name in ("ShamanGodReagent1", "ShamanGodrepair1", "ShamanGodrepair2", "ShamanGodGather",
+                                               "ShamanGodTotems", "ShamanGodAbsorb", "ShamanGodInterrupt", "ShamanGodMana"))
+      and any("ShamanGod" in line for line in other_printed),
+      f"control: taken for a shaman, the same reasons show reminders, bars and vendor lines ({len(set(shown_as_shaman))} displays)")
 
 print()
 blocked = sorted(set(G.BLOCKED.values()))
