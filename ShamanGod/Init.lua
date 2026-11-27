@@ -30,6 +30,7 @@ local defaults = {
 	groupBuffs = { enabled = true },
 	-- Gear under 25% and 2 free bag slots or fewer (Repair.lua, shared)
 	repair = { enabled = true, low = 25, bags = 2, auto = false },
+	groupNeeds = { enabled = true, anywhere = false, blessing = "wisdom" },
 	-- Your totems side by side, each with the time it has left, and a red flash as one goes
 	totems = {
 		enabled = true,
