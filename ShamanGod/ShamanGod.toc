@@ -4,7 +4,7 @@
 ## Notes-esES: Mejoras para chamanes: tus tótems y su tiempo, avisos de escudo y de encantamiento de arma, Clearcasting y Maelstrom Weapon a tu alrededor, barra de golpe, regla de los 5 segundos, distancia al objetivo y aviso de agro. /shamangod
 ## Notes-esMX: Mejoras para chamanes: tus tótems y su tiempo, avisos de escudo y de encantamiento de arma, Clearcasting y Maelstrom Weapon a tu alrededor, barra de golpe, regla de los 5 segundos, distancia al objetivo y aviso de agro. /shamangod
 ## Author: wowforeverplus
-## Version: 1.0.2
+## Version: 1.1.0
 ## Category: Class
 ## SavedVariables: ShamanGodDB
 ## SavedVariablesPerCharacter: ShamanGodCharDB

@@ -201,8 +201,12 @@ local function Check(s)
 	local stale = s.blind and now - s.blind > 1
 	s.blind = nil
 	if cooling then
+		local own = not s.own and Own(s, info)
+		if own then s.own = true end
+		-- Only the global cooldown, as the game says: its time doesn't count. Spells cast one after
+		-- another chain them for longer than any one, and that isn't the spell's own coming back
+		if own == false and not s.own then s.since = now end
 		if not s.since then s.since = now end
-		if not s.own and Own(s, info) then s.own = true end
 	elseif s.since then
 		local span = now - s.since
 		local wanted = db.enabled and db.spells[s.key] and (s.key ~= "stormstrike" or not db.early or span < EARLY)

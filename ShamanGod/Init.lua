@@ -24,12 +24,12 @@ local defaults = {
 	gather = { enabled = true },
 	-- Ankh, Shiny Fish Scales and Fish Oil running low (Reagents.lua, the family's shared file), not
 	-- with the legacy talent Reagent Economy
-	reagents = { enabled = true },
+	reagents = { enabled = true, buy = false },
 	-- Your class's buffs someone in your group lacks (GroupBuffs.lua, shared): the shaman has none in
 	-- Forever, so this never shows here; the switch is there as in the rest of the family
 	groupBuffs = { enabled = true },
 	-- Gear under 25% and 2 free bag slots or fewer (Repair.lua, shared)
-	repair = { enabled = true, low = 25, bags = 2 },
+	repair = { enabled = true, low = 25, bags = 2, auto = false },
 	-- Your totems side by side, each with the time it has left, and a red flash as one goes
 	totems = {
 		enabled = true,
