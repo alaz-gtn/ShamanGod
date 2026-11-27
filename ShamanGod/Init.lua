@@ -24,7 +24,7 @@ local defaults = {
 	gather = { enabled = true },
 	-- Ankh, Shiny Fish Scales and Fish Oil running low (Reagents.lua, the family's shared file), not
 	-- with the legacy talent Reagent Economy
-	reagents = { enabled = true, buy = false },
+	reagents = { enabled = true, buy = false, map = true },
 	-- Your class's buffs someone in your group lacks (GroupBuffs.lua, shared): the shaman has none in
 	-- Forever, so this never shows here; the switch is there as in the rest of the family
 	groupBuffs = { enabled = true },
