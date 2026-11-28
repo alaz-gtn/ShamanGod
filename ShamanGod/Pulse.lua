@@ -48,7 +48,7 @@ end
 local function ResolveAll()
 	for _, s in ipairs(SPELLS) do
 		s.spell = Resolve(s)
-		if not s.spell then s.since, s.own, s.real = nil, false, nil end
+		if not s.spell then s.since, s.own, s.real, s.lockedAt = nil, false, nil, nil end
 	end
 end
 
@@ -78,6 +78,19 @@ local function GlobalRunning()
 		active = duration > 0
 	end
 	return active and true or false
+end
+
+-- Silenced, stunned, or your school locked out: the game shows every spell cooling down until it
+-- ends, and that says nothing about their own cooldowns. nil when the game won't say (as MageGod 1.5.2)
+local function Locked(spell)
+	if C_Spell.GetSpellLossOfControlCooldown then
+		local _, duration = C_Spell.GetSpellLossOfControlCooldown(spell)
+		if type(duration) == "number" and not ns.IsSecret(duration) and duration > 0 then return true end
+	end
+	if C_LossOfControl and C_LossOfControl.GetActiveLossOfControlDataCount then
+		local count = C_LossOfControl.GetActiveLossOfControlDataCount()
+		if type(count) == "number" and not ns.IsSecret(count) then return count > 0 end
+	end
 end
 
 -- Is that its own cooldown and not the global one? nil when the game won't say
@@ -219,7 +232,12 @@ local function Check(s)
 	-- After a stretch where the game wouldn't say, what it says now may be old news
 	local stale = s.blind and now - s.blind > 1
 	s.blind = nil
-	if cooling then
+	-- Half a second more: the game may say the silence is over a moment before the spells
+	if cooling and not s.real and Locked(s.spell) then s.lockedAt = now end
+	if cooling and not s.real and s.lockedAt and now - s.lockedAt < 0.5 then
+		-- What it shows now may be the silence's: its wait starts again when that is over
+		s.own, s.since = false, now
+	elseif cooling then
 		local own = not s.own and Own(s, info)
 		if own then s.own, s.real = true, true end
 		-- Only the global cooldown, as the game says: its time doesn't count. Spells cast one after
@@ -244,7 +262,7 @@ local function Check(s)
 		if not stale and (s.own or span > GCD_MAX) and wanted and ns.IsShaman() and not dead then
 			ns.PulseSpell(s.key)
 		end
-		s.since, s.own, s.real = nil, false, nil
+		s.since, s.own, s.real, s.lockedAt = nil, false, nil, nil
 	elseif s.own and s.castAt and now - s.castAt > 1 then
 		s.own, s.real = false, nil -- the cast never showed a cooldown
 	end

@@ -162,6 +162,8 @@ C_Secrets = { ShouldAurasBeSecret = function() return G.secret end }
 -- Spell cooldowns, by spell: what C_Spell.GetSpellCooldown hands over
 COOLDOWNS = {}
 C_Spell.GetSpellCooldown = function(id) return COOLDOWNS[id] end
+-- Silenced or stunned: how many losses of control the game has on you now
+C_LossOfControl = { GetActiveLossOfControlDataCount = function() return G.LOC or 0 end }
 C_Spell.GetSpellCooldownDuration = function(id)
   local cd = COOLDOWNS[id]
   return { IsZero = function() if cd and cd.secretZero then return SECRET end return not (cd and cd.isActive and not cd.gcd) end }
@@ -1406,6 +1408,42 @@ poll()
 check(pulse_place.shown and part.icon.tex == 17364, "in combat, Stormstrike back after 8 s, even under other global cooldowns: pulse")
 pulse_frame(2)
 G.COOLDOWNS[61304] = None
+# A mob silences you: every spell shows cooling down for 4 s, and none of them was (as MageGod 1.5.2)
+S.LOC = 1
+for _ in range(20):
+    hidden_gcd()
+    S.now = S.now + 0.2
+    poll()
+S.LOC = 0
+cooldown(isActive=False, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.SECRET)
+poll()
+check(not pulse_place.shown, "a silence ending: no pulse")
+S.LOC = 1
+cooldown(isActive=True, duration=4, startTime=S.now, isOnGCD=False)
+G.Fire("SPELL_UPDATE_COOLDOWN")
+for _ in range(20):
+    S.now = S.now + 0.2
+    poll()
+S.LOC = 0  # the game says it's over a moment before the spells
+S.now = S.now + 0.2
+poll()
+cooldown(isActive=False, duration=0, startTime=0, isOnGCD=False)
+S.now = S.now + 0.1
+poll()
+check(not pulse_place.shown, "a silence ending, its time showing: no pulse")
+# Stormstrike already cooling down when the silence comes: it still pulses when it's back
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 17364)
+cooldown(isActive=True, duration=8, startTime=S.now, isOnGCD=False)
+G.Fire("SPELL_UPDATE_COOLDOWN")
+S.LOC = 1
+S.now = S.now + 4
+poll()
+S.LOC = 0
+S.now = S.now + 4
+cooldown(isActive=False, duration=0, startTime=0, isOnGCD=False)
+poll()
+check(pulse_place.shown and part.icon.tex == 17364, "cooling down before a silence: its pulse still comes")
+pulse_frame(2)
 S.combat = False
 out = slash("tormenta" if es else "stormstrike")
 check(pulse_place.shown, "/shamangod stormstrike shows it")

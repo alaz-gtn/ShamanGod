@@ -1,3 +1,7 @@
+# 1.3.2
+
+- **No false "cooldown ready" pulse after a silence or a stun.** While a mob silences or stuns you, or locks out a school, the game shows every spell cooling down; when it ended, spells that were never on cooldown pulsed. Now the addon knows when you've lost control (and gives it half a second more, as the game may say it's over a moment before the spells), and doesn't count that time. A spell that was already cooling down before the silence still pulses when it's back.
+
 # 1.3.1
 
 - **No more false "cooldown ready" pulses in combat.** Casting instant spells one after another keeps the global cooldown running non-stop, and in combat the game hides whose cooldown each one is: the wait counted up past the global cooldown's length and, when the chain ended, spells that were never on cooldown pulsed. Now the addon reads the global cooldown itself and only starts counting once a spell is seen cooling down with the global one over. A spell cast in a fight still pulses when its own cooldown ends, even under other global cooldowns.
