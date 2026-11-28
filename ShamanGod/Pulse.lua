@@ -48,7 +48,7 @@ end
 local function ResolveAll()
 	for _, s in ipairs(SPELLS) do
 		s.spell = Resolve(s)
-		if not s.spell then s.since, s.own = nil, false end
+		if not s.spell then s.since, s.own, s.real = nil, false, nil end
 	end
 end
 
@@ -65,6 +65,21 @@ local function Cooling(s)
 	return active and true or false, info
 end
 
+-- Is the global cooldown running? nil when the game won't say. While it runs, any spell shows as
+-- cooling down: that alone says nothing about its own cooldown (as MageGod 1.5.1)
+local GCD_SPELL = 61304
+local function GlobalRunning()
+	local info = C_Spell.GetSpellCooldown(GCD_SPELL)
+	if type(info) ~= "table" or ns.IsSecret(info) then return nil end
+	local active = info.isActive
+	if active == nil or ns.IsSecret(active) then
+		local duration = info.duration
+		if duration == nil or ns.IsSecret(duration) then return nil end
+		active = duration > 0
+	end
+	return active and true or false
+end
+
 -- Is that its own cooldown and not the global one? nil when the game won't say
 local function Own(s, info)
 	local duration = info.duration
@@ -74,7 +89,11 @@ local function Own(s, info)
 	if C_Spell.GetSpellCooldownDuration then
 		local timer = C_Spell.GetSpellCooldownDuration(s.spell, true)
 		local zero = timer and timer.IsZero and timer:IsZero()
-		if zero ~= nil and not ns.IsSecret(zero) then return not zero end
+		-- While the global one runs this may count it too: it can't tell then
+		if zero ~= nil and not ns.IsSecret(zero) then
+			if not zero and GlobalRunning() ~= false then return nil end
+			return not zero
+		end
 	end
 end
 
@@ -202,11 +221,21 @@ local function Check(s)
 	s.blind = nil
 	if cooling then
 		local own = not s.own and Own(s, info)
-		if own then s.own = true end
+		if own then s.own, s.real = true, true end
 		-- Only the global cooldown, as the game says: its time doesn't count. Spells cast one after
-		-- another chain them for longer than any one, and that isn't the spell's own coming back
-		if own == false and not s.own then s.since = now end
-		if not s.since then s.since = now end
+		-- another chain them for longer than any one, and that isn't the spell's own coming back.
+		-- In combat it may not say whose it is: while the global one runs, the wait doesn't start
+		-- until the spell has been seen cooling down with the global one over (real)
+		local global = not s.own and own == nil and GlobalRunning()
+		if s.own then
+			s.since = s.since or now
+			s.real = true
+		elseif own == false or global and not s.real then
+			s.since = now -- the global one, or maybe: its wait starts afresh
+		else
+			s.since = s.since or now
+			if global == false then s.real = true end -- the global one is over and it still cools down
+		end
 	elseif s.since then
 		local span = now - s.since
 		local wanted = db.enabled and db.spells[s.key] and (s.key ~= "stormstrike" or not db.early or span < EARLY)
@@ -215,9 +244,9 @@ local function Check(s)
 		if not stale and (s.own or span > GCD_MAX) and wanted and ns.IsShaman() and not dead then
 			ns.PulseSpell(s.key)
 		end
-		s.since, s.own = nil, false
+		s.since, s.own, s.real = nil, false, nil
 	elseif s.own and s.castAt and now - s.castAt > 1 then
-		s.own = false -- the cast never showed a cooldown
+		s.own, s.real = false, nil -- the cast never showed a cooldown
 	end
 end
 

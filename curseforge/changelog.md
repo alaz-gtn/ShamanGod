@@ -1,3 +1,7 @@
+# 1.3.1
+
+- **No more false "cooldown ready" pulses in combat.** Casting instant spells one after another keeps the global cooldown running non-stop, and in combat the game hides whose cooldown each one is: the wait counted up past the global cooldown's length and, when the chain ended, spells that were never on cooldown pulsed. Now the addon reads the global cooldown itself and only starts counting once a spell is seen cooling down with the global one over. A spell cast in a fight still pulses when its own cooldown ends, even under other global cooldowns.
+
 # 1.3.0
 
 - **Missing buffs row** in dungeons and raids: a small row with the buffs your group can give you and you don't have (Arcane Intellect with a mage in the group, Fortitude with a priest, Mark of the Wild with a druid, a blessing per paladin). Click one to ask for it in the group chat ("Missing Arcane Intellect"); the paladin's lets you pick the blessing to ask for, and remembers it. Your own class's buffs are left out, and nothing in combat. Drag it with Move displays; an option turns it off, another shows it outside dungeons too.

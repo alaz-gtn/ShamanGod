@@ -1362,8 +1362,51 @@ S.now = S.now + 1.4
 cooldown(isActive=False, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.SECRET, secretZero=True)
 poll()
 check(not pulse_place.shown, "a hidden global cooldown: no pulse")
-S.combat = False
 db.pulse.early = False
+# In combat, instant spells one after another: the global cooldown never stops, and the game
+# won't say whose cooldown it is (its timer may even count the global one). As MageGod 1.5.1
+
+
+def gcd(active):
+    G.COOLDOWNS[61304] = lua.table(isActive=active, duration=G.SECRET, startTime=G.SECRET)
+
+
+def hidden_gcd():
+    cooldown(isActive=True, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.SECRET)
+
+
+for _ in range(5):
+    gcd(True)
+    hidden_gcd()
+    G.Fire("SPELL_UPDATE_COOLDOWN")
+    for _ in range(7):
+        S.now = S.now + 0.2
+        poll()
+gcd(False)
+cooldown(isActive=False, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.SECRET)
+poll()
+check(not pulse_place.shown, "in combat, five global cooldowns in a row: no pulse")
+# Stormstrike cast in a fight, unseen: once the global cooldown is over it still cools down, so it's
+# its own; back after its 8 seconds even with other global cooldowns going on
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", G.SECRET)
+gcd(True)
+hidden_gcd()
+G.Fire("SPELL_UPDATE_COOLDOWN")
+S.now = S.now + 1.5
+gcd(False)
+poll()
+for i in range(4):
+    gcd(i % 2 == 0)
+    S.now = S.now + 1.5
+    poll()
+S.now = S.now + 0.5
+cooldown(isActive=False, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.SECRET)
+gcd(True)
+poll()
+check(pulse_place.shown and part.icon.tex == 17364, "in combat, Stormstrike back after 8 s, even under other global cooldowns: pulse")
+pulse_frame(2)
+G.COOLDOWNS[61304] = None
+S.combat = False
 out = slash("tormenta" if es else "stormstrike")
 check(pulse_place.shown, "/shamangod stormstrike shows it")
 pulse_frame(2)
