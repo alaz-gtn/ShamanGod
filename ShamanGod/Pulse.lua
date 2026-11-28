@@ -31,6 +31,15 @@ for _, s in ipairs(SPELLS) do byKey[s.key] = s end
 local playing -- when the pulse started
 local queue = {} -- icons waiting for the one showing to go
 
+-- Stormstrike and Mana Tide Totem wait for the global cooldown, and so does Lightning Bolt, which
+-- every shaman knows from level 1 and which has no cooldown of its own: when it shows cooling down,
+-- that's the global cooldown or a silence. Nature's Swiftness, Lightning Mastery, Rage of the Farseer
+-- and Reincarnation don't wait for it: they'd be ready during it, and take a global cooldown for their
+-- own. Read once per look, for all of them (as MageGod 1.5.5)
+local BOLT = { key = "bolt", ids = { 403 } }
+local SHARED = { stormstrike = byKey.stormstrike, manaTide = byKey.manaTide, bolt = BOLT }
+local coolingNow = {}
+
 -- The rank you know, or the spell by its name in your spellbook if Forever gave it another number
 local function Resolve(s)
 	for _, id in ipairs(s.ids) do
@@ -48,8 +57,9 @@ end
 local function ResolveAll()
 	for _, s in ipairs(SPELLS) do
 		s.spell = Resolve(s)
-		if not s.spell then s.since, s.own, s.real, s.lockedAt = nil, false, nil, nil end
+		if not s.spell then s.since, s.own, s.real, s.lockedAt, s.from = nil, false, nil, nil, nil end
 	end
+	BOLT.spell = Resolve(BOLT)
 end
 
 -- Is it cooling down? nil when the game won't say
@@ -91,6 +101,23 @@ local function Locked(spell)
 		local count = C_LossOfControl.GetActiveLossOfControlDataCount()
 		if type(count) == "number" and not ns.IsSecret(count) then return count > 0 end
 	end
+end
+
+-- Is it cooling down on its own? All of them cooling down at once may be the global cooldown, a
+-- silence, anything; one of them ready says none of that is running. true: another one is ready.
+-- false: all of them are cooling down, the others not on their own cooldowns either. nil when it
+-- can't tell (the game won't say, or only one of them known)
+local function Alone(key)
+	if not SHARED[key] then return nil end
+	local any = false
+	for other, o in pairs(SHARED) do
+		if other ~= key then
+			local c = coolingNow[other]
+			if c == false then return true end
+			if c == true and not (o.real or o.own) then any = true end
+		end
+	end
+	if any then return false end
 end
 
 -- Is that its own cooldown and not the global one? nil when the game won't say
@@ -221,7 +248,7 @@ function ns.StylePulse()
 end
 
 -- Checks whether a spell is back
-local function Check(s)
+local function CheckOne(s)
 	if not s.spell then return end
 	local now = GetTime()
 	local cooling, info = Cooling(s)
@@ -234,10 +261,20 @@ local function Check(s)
 	s.blind = nil
 	-- Half a second more: the game may say the silence is over a moment before the spells
 	if cooling and not s.real and Locked(s.spell) then s.lockedAt = now end
+	local alone
+	if cooling and not s.real and not s.own then alone = Alone(s.key) end
+	-- s.from: since when it has been seen cooling down, for Stormstrike back early. Its own cooldown
+	-- started somewhere in there, maybe at a global cooldown's start; since may only start after it
 	if cooling and not s.real and s.lockedAt and now - s.lockedAt < 0.5 then
 		-- What it shows now may be the silence's: its wait starts again when that is over
-		s.own, s.since = false, now
+		s.own, s.since, s.from = false, now, now
+	elseif alone == false then
+		-- All of them at once: the global cooldown or a silence. Its wait starts afresh
+		s.since = now
+		s.from = s.from or now
 	elseif cooling then
+		s.from = s.from or now
+		if alone then s.own, s.real = true, true end
 		local own = not s.own and Own(s, info)
 		if own then s.own, s.real = true, true end
 		-- Only the global cooldown, as the game says: its time doesn't count. Spells cast one after
@@ -256,16 +293,28 @@ local function Check(s)
 		end
 	elseif s.since then
 		local span = now - s.since
-		local wanted = db.enabled and db.spells[s.key] and (s.key ~= "stormstrike" or not db.early or span < EARLY)
+		-- Back early counts from the first time it was seen cooling down: never shorter than its own
+		-- cooldown, so a full one never looks like a reset
+		local back = now - (s.from or s.since)
+		local wanted = db.enabled and db.spells[s.key] and (s.key ~= "stormstrike" or not db.early or back < EARLY)
 		local dead = UnitIsDeadOrGhost("player")
 		if ns.IsSecret(dead) then dead = false end
 		if not stale and (s.own or span > GCD_MAX) and wanted and ns.IsShaman() and not dead then
 			ns.PulseSpell(s.key)
 		end
-		s.since, s.own, s.real, s.lockedAt = nil, false, nil, nil
+		s.since, s.own, s.real, s.lockedAt, s.from = nil, false, nil, nil, nil
 	elseif s.own and s.castAt and now - s.castAt > 1 then
 		s.own, s.real = false, nil -- the cast never showed a cooldown
 	end
+end
+
+local function Check()
+	for key, o in pairs(SHARED) do
+		local c = nil
+		if o.spell then c = Cooling(o) end
+		coolingNow[key] = c
+	end
+	for _, s in ipairs(SPELLS) do CheckOne(s) end
 end
 
 local function Busy()
@@ -283,12 +332,12 @@ poller:SetScript("OnUpdate", function(self, elapsed)
 	waited = waited + elapsed
 	if waited < POLL then return end
 	waited = 0
-	for _, s in ipairs(SPELLS) do Check(s) end
+	Check()
 	if not Busy() then self:Hide() end
 end)
 
 local function Watch()
-	for _, s in ipairs(SPELLS) do Check(s) end
+	Check()
 	if Busy() then poller:Show() end
 end
 

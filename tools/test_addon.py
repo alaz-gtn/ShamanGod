@@ -1444,6 +1444,71 @@ cooldown(isActive=False, duration=0, startTime=0, isOnGCD=False)
 poll()
 check(pulse_place.shown and part.icon.tex == 17364, "cooling down before a silence: its pulse still comes")
 pulse_frame(2)
+# In combat, Stormstrike and Lightning Bolt (no cooldown of its own) known: the global cooldown shows
+# both cooling down, and the game may not say a thing about it (no 61304, every time hidden). As MageGod 1.5.5
+check(S.known[403], "Lightning Bolt known, from level 1")
+SHARED = (17364, 403)
+
+
+def all_cooling(active, only=SHARED):
+    for i in only:
+        G.COOLDOWNS[i] = lua.table(isActive=active, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.SECRET)
+
+
+def gcd_chain(times=4):
+    for _ in range(times):
+        all_cooling(True)
+        G.Fire("SPELL_UPDATE_COOLDOWN")
+        for _ in range(7):
+            S.now = S.now + 0.2
+            poll()
+    all_cooling(False)
+    G.Fire("SPELL_UPDATE_COOLDOWN")
+
+
+G.COOLDOWNS[61304] = None
+gcd_chain()
+check(not pulse_place.shown, "in combat, four global cooldowns in a row, the game saying nothing of them: no pulse")
+# The global one never running, as the game says: still both at once, so not Stormstrike's
+G.COOLDOWNS[61304] = lua.table(isActive=False, duration=0, startTime=0)
+gcd_chain()
+check(not pulse_place.shown, "the game says the global cooldown isn't running, and both cool down together: no pulse")
+G.COOLDOWNS[61304] = None
+# Stormstrike cast in the fight, unseen: once Lightning Bolt is ready it still cools down
+
+
+def unseen_stormstrike(back):
+    G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", G.SECRET)
+    all_cooling(True)
+    G.Fire("SPELL_UPDATE_COOLDOWN")
+    for _ in range(7):  # its global cooldown, looked at all along
+        S.now = S.now + 0.2
+        poll()
+    S.now = S.now + 0.1
+    all_cooling(False, (403,))
+    poll()
+    own = ns.PulseState().own
+    for _ in range(int(round((back - 1.5) / 0.5))):
+        S.now = S.now + 0.5
+        poll()
+    all_cooling(False, (17364,))
+    poll()
+    return own
+
+
+check(unseen_stormstrike(8), "Stormstrike cooling down with Lightning Bolt ready: its own")
+check(pulse_place.shown and part.icon.tex == 17364, "Stormstrike back after its 8 s: its pulse")
+pulse_frame(2)
+# Only when it comes back early: a full one isn't early, though its wait only showed after the global one
+db.pulse.early = True
+unseen_stormstrike(8)
+check(not pulse_place.shown, "only early, in combat: Stormstrike back after its full 8 s, no pulse")
+unseen_stormstrike(3.5)
+check(pulse_place.shown and part.icon.tex == 17364, "only early, in combat: a parry brings it back after 3.5 s, pulse")
+pulse_frame(2)
+db.pulse.early = False
+for i in SHARED:
+    G.COOLDOWNS[i] = None
 S.combat = False
 out = slash("tormenta" if es else "stormstrike")
 check(pulse_place.shown, "/shamangod stormstrike shows it")

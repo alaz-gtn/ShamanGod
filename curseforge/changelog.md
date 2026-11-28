@@ -1,3 +1,8 @@
+# 1.3.4
+
+- **No false "cooldown ready" pulse from the global cooldown in combat.** In a fight Forever may not let addons read the global cooldown at all, so a chain of spells cast one after another, longer than any global cooldown, counted as Stormstrike's or Mana Tide Totem's own cooldown, and they pulsed without being cast. Now the addon also watches Lightning Bolt, which has no cooldown of its own: while it and the others all show cooling down, that's the global cooldown (or a silence) and the wait starts afresh; one still cooling down with Lightning Bolt ready is on its own cooldown, and still pulses when it's back.
+- **Stormstrike "only when back early"** no longer takes a full cooldown for a reset in a fight: back early counts from the first moment it was seen cooling down.
+
 # 1.3.3
 
 - **No more Lua errors in a group** ("Auras cannot be accessed when secret"): when a party member was fighting and you weren't, the game hides their buffs, and asking for them is an error in Forever. Now the addon checks first and leaves that member out until the fight is over.
