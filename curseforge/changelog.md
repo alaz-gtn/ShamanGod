@@ -1,3 +1,7 @@
+# 1.3.5
+
+- **One gathering reminder, not two**: with FarmGod installed and its tracking reminder on, this addon leaves that reminder to FarmGod, so Find Herbs or Find Minerals is never asked for twice. Without FarmGod, or with its reminder off, it shows here as before.
+
 # 1.3.4
 
 - **No false "cooldown ready" pulse from the global cooldown in combat.** In a fight Forever may not let addons read the global cooldown at all, so a chain of spells cast one after another, longer than any global cooldown, counted as Stormstrike's or Mana Tide Totem's own cooldown, and they pulsed without being cast. Now the addon also watches Lightning Bolt, which has no cooldown of its own: while it and the others all show cooling down, that's the global cooldown (or a silence) and the wait starts afresh; one still cooling down with Lightning Bolt ready is on its own cooldown, and still pulses when it's back.
